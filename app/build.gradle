@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
+android {
+    namespace 'com.nishant.newsweather'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.nishant.newsweather'
+        minSdk 24
+        targetSdk 34
+        versionCode runNumber
+        versionName "1.0.${runNumber}"
+    }
+
+    // One fixed key, so a new build installs over the old one without uninstalling.
+    signingConfigs {
+        fixed {
+            storeFile file('signing.keystore')
+            storePassword 'tvscreensaver'
+            keyAlias 'tv'
+            keyPassword 'tvscreensaver'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.fixed
+        }
+        debug {
+            signingConfig signingConfigs.fixed
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
