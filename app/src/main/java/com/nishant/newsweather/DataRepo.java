@@ -70,8 +70,9 @@ final class DataRepo {
             new Feed("https://feeds.bbci.co.uk/news/world/asia/india/rss.xml", "BBC News", "India"),
     };
 
-    /** Indira Nagar, Lucknow. */
-    private static final double LAT = 26.8784, LON = 80.9988;
+    /** Weather place used until one is set (see README). */
+    static final String DEFAULT_PLACE = "New Delhi, India";
+    private static final double DEFAULT_LAT = 28.6139, DEFAULT_LON = 77.2090;
 
     private static final int PER_FEED = 12;
     private static final int MAX_ITEMS = 40;
@@ -79,9 +80,40 @@ final class DataRepo {
     private static final int MAX_BYTES = 4 * 1024 * 1024;
 
     private final File dir;
+    private final android.content.SharedPreferences prefs;
 
     DataRepo(Context context) {
         dir = context.getFilesDir();
+        prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
+    }
+
+    // ----------------------------------------------------------------- place
+
+    String placeName() {
+        return prefs.getString("place", DEFAULT_PLACE);
+    }
+
+    /** Looks a city up with Open-Meteo's free geocoder and saves it. Returns the saved name. */
+    String setPlace(String query) throws Exception {
+        String url = "https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name="
+                + java.net.URLEncoder.encode(query.trim(), "UTF-8");
+        JSONObject j = new JSONObject(new String(httpGet(url), StandardCharsets.UTF_8));
+        JSONArray r = j.optJSONArray("results");
+        if (r == null || r.length() == 0) throw new IOException("not found");
+        JSONObject o = r.getJSONObject(0);
+        StringBuilder name = new StringBuilder(o.getString("name"));
+        String admin = o.optString("admin1", "");
+        if (!admin.isEmpty() && !admin.equals(o.getString("name"))) name.append(", ").append(admin);
+        String country = o.optString("country", "");
+        if (!country.isEmpty()) name.append(", ").append(country);
+        prefs.edit()
+                .putString("place", name.toString())
+                .putString("lat", String.valueOf(o.getDouble("latitude")))
+                .putString("lon", String.valueOf(o.getDouble("longitude")))
+                .apply();
+        //noinspection ResultOfMethodCallIgnored
+        new File(dir, "weather.json").delete();
+        return name.toString();
     }
 
     // ------------------------------------------------------------------ news
@@ -247,7 +279,8 @@ final class DataRepo {
                         + "&hourly=temperature_2m,weather_code,precipitation_probability"
                         + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
                         + "&timezone=Asia%%2FKolkata&forecast_days=6",
-                LAT, LON);
+                Double.parseDouble(prefs.getString("lat", String.valueOf(DEFAULT_LAT))),
+                Double.parseDouble(prefs.getString("lon", String.valueOf(DEFAULT_LON))));
         String body = new String(httpGet(url), StandardCharsets.UTF_8);
         JSONObject j = new JSONObject(body);
         j.getJSONObject("current"); // throws if the answer is not a forecast
@@ -272,7 +305,7 @@ final class DataRepo {
 
     // ------------------------------------------------------------------ util
 
-    private static byte[] httpGet(String url) throws IOException {
+    static byte[] httpGet(String url) throws IOException {
         String current = url;
         for (int hop = 0; hop < 5; hop++) {
             HttpURLConnection c = (HttpURLConnection) new URL(current).openConnection();

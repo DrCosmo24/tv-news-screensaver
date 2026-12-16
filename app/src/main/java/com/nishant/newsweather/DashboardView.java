@@ -30,7 +30,7 @@ import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** The whole screen: scrolling news on the left, clock and Lucknow weather on the right. */
+/** The whole screen: scrolling news on the left, clock and local weather on the right. */
 public final class DashboardView extends FrameLayout {
 
     private static final long NEWS_EVERY = 30 * 60_000L;
@@ -163,7 +163,9 @@ public final class DashboardView extends FrameLayout {
         wxHead.setOrientation(LinearLayout.HORIZONTAL);
         wxHead.setGravity(Gravity.CENTER_VERTICAL);
         TextView place = text(15, TEXT, true);
-        place.setText("Indira Nagar, Lucknow");
+        place.setText(repo.placeName());
+        place.setSingleLine(true);
+        place.setEllipsize(TextUtils.TruncateAt.END);
         wxHead.addView(place, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         wxStatus = text(12, MUTED, false);
         wxHead.addView(wxStatus);
