@@ -15,6 +15,7 @@ import android.widget.Toast;
  * Press OK (or Menu) on the remote to set the weather city.
  * The city can also be set from a computer:
  * adb shell am start -n com.nishant.newsweather/.PreviewActivity --es city "Mumbai"
+ * A short note (see MorningNote) can be sent the same way with --es note "text".
  */
 public class PreviewActivity extends Activity {
 
@@ -25,11 +26,12 @@ public class PreviewActivity extends Activity {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         repo = new DataRepo(this);
+        boolean hasNote = MorningNote.saveFrom(this, getIntent());
         showDashboard();
         String city = getIntent().getStringExtra("city");
         if (city != null && !city.trim().isEmpty()) {
             setCity(city);
-        } else {
+        } else if (!hasNote) {
             Toast.makeText(this, "Press OK to set the weather city", Toast.LENGTH_LONG).show();
         }
     }

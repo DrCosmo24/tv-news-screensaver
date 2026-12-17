@@ -30,6 +30,16 @@ The weather shows New Delhi until you pick a city. Either:
 - open **News & Weather Screensaver** from the TV's apps, press **OK** on the remote and type the city, or
 - from the computer: `adb shell am start -n com.nishant.newsweather/.PreviewActivity --es city "Mumbai"`
 
+## Show a short note (optional)
+
+Another app on your network, or a computer, can put a short note on the screen, for example a morning summary sent when you wake up. It shows at the bottom for 4 hours, then disappears:
+
+```
+adb shell am start -n com.nishant.newsweather/.PreviewActivity --es note "Good morning!"
+```
+
+For text with quotes or new lines, send it URL-safe Base64 encoded as `note_b64` instead. The note is kept only on the TV.
+
 ## Build it yourself
 
 Every push to `main` builds the APK with GitHub Actions and attaches it to the `latest` release. To build locally: `./gradlew assembleRelease` (JDK 17 and the Android SDK needed).

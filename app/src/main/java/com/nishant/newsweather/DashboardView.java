@@ -60,6 +60,8 @@ public final class DashboardView extends FrameLayout {
     private LinearLayout reel;
     private TextView newsStatus, wxStatus, wxIcon, wxTemp, wxCond, wxMeta;
     private LinearLayout hoursRow, daysRow;
+    private LinearLayout noteCard;
+    private TextView noteText;
 
     private int loopHeight;
     private float pos;
@@ -77,6 +79,7 @@ public final class DashboardView extends FrameLayout {
         repo = new DataRepo(context);
         density = getResources().getDisplayMetrics().density;
         build();
+        buildNote();
     }
 
     // ---------------------------------------------------------------- layout
@@ -207,6 +210,45 @@ public final class DashboardView extends FrameLayout {
         newsStatus.setText("Loading…");
     }
 
+    /** A card at the bottom centre for a short note (for example a morning summary). Hidden when there is none. */
+    private void buildNote() {
+        Context c = getContext();
+        noteCard = new LinearLayout(c);
+        noteCard.setOrientation(LinearLayout.VERTICAL);
+        noteCard.setTag("morningNote");
+        noteCard.setPadding(px(22), px(16), px(22), px(18));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.argb(240, 14, 20, 38));
+        bg.setCornerRadius(px(18));
+        bg.setStroke(Math.max(1, px(2)), SUN);
+        noteCard.setBackground(bg);
+        noteCard.setElevation(px(8));
+        TextView title = text(19, SUN, true);
+        title.setText("Good morning");
+        noteCard.addView(title);
+        noteText = text(16, TEXT, false);
+        noteText.setLineSpacing(0, 1.15f);
+        noteText.setTag("morningNoteText");
+        LinearLayout.LayoutParams lpText = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lpText.topMargin = px(6);
+        noteCard.addView(noteText, lpText);
+        LayoutParams lp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        lp.bottomMargin = px(36);
+        addView(noteCard, lp);
+        noteCard.setVisibility(GONE);
+    }
+
+    private void refreshNote() {
+        String note = MorningNote.current(getContext());
+        if (note == null) {
+            noteCard.setVisibility(GONE);
+        } else {
+            noteText.setText(note);
+            noteCard.setVisibility(VISIBLE);
+        }
+    }
+
     private LinearLayout panel() {
         LinearLayout p = new LinearLayout(getContext());
         p.setOrientation(LinearLayout.VERTICAL);
@@ -261,6 +303,7 @@ public final class DashboardView extends FrameLayout {
             showWeather(w.data);
         }
         updateStatus();
+        refreshNote();
 
         long age = System.currentTimeMillis() - newsTime;
         ui.postDelayed(newsJob, age > NEWS_EVERY ? 0 : NEWS_EVERY - age);
@@ -529,6 +572,7 @@ public final class DashboardView extends FrameLayout {
 
     private void updateStatusLoop() {
         updateStatus();
+        refreshNote();
         ui.postDelayed(statusJob, 60_000L);
     }
 
